@@ -974,6 +974,7 @@ function offToItem(p) {
 async function offByBarcode(code) {
   const r = await fetch("https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(code) +
     ".json?fields=product_name,product_name_ar,brands,nutriments,quantity");
+  if (r.status === 404) return null;
   if (!r.ok) throw new Error("http " + r.status);
   const j = await r.json();
   if (j.status !== 1 || !j.product) return null;
@@ -1024,17 +1025,31 @@ function offFail(box) {
   box.innerHTML = "";
   toast("تعذر الاتصال بقاعدة البيانات — تأكد أنك تستخدم رابط النسخة المستضافة");
 }
-async function lookupBarcode(code) {
+async function lookupBarcode(codeRaw) {
   const box = $("#offResults");
-  if (!code || !/^\d{6,14}$/.test(code.trim())) { toast("اكتب رقم باركود صحيحًا"); return; }
-  box.innerHTML = '<div class="empty-note">جارٍ البحث…</div>';
-  try {
-    const it = await offByBarcode(code.trim());
-    if (!it || !it.has) { box.innerHTML = '<div class="empty-note">غير موجود في القاعدة — صوّر الملصق وأرسله لي في المحادثة وأضيفه لك</div>'; return; }
+  let code = String(codeRaw || "")
+    .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\D/g, "");
+  if (!code || code.length < 6) { toast("رقم الباركود غير صحيح"); return; }
+  if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+  box.innerHTML = `<div class="empty-note num">✓ قُرئ الباركود ${code} — جارٍ البحث…</div>`;
+  let it = null, netFail = false;
+  try { it = await offByBarcode(code); } catch (e) { netFail = true; }
+  if (!it || !it.has) {
+    box.innerHTML = `<div class="empty-note num">الباركود ${code} غير موجود في Open Food Facts — أبحث في USDA…</div>`;
+    try {
+      const us = await usdaSearch(code);
+      if (us.length && us[0].has) it = us[0];
+    } catch (e) {}
+  }
+  if (it && it.has) {
     sheetCtx.offItems = [it];
     box.innerHTML = offResultHTML([it]);
     wireOffUse();
-  } catch (e) { offFail(box); }
+    return;
+  }
+  if (netFail) { offFail(box); return; }
+  box.innerHTML = `<div class="empty-note num">✓ الباركود ${code} قُرئ بنجاح، لكنه غير موجود في القاعدتين (منتج محلي غالبًا).<br>صوّر ملصق القيم الغذائية وأرسله لي في المحادثة وسأضيفه للتطبيق — أو أدخل قيمه يدويًا في النموذج بالأسفل.</div>`;
 }
 async function lookupName(q) {
   const box = $("#offResults");
