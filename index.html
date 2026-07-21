@@ -1276,11 +1276,12 @@ function newFoodHTML(f) {
   <div class="sheet-body">
   <div class="smart-box">
     <div class="mlabel" style="margin-bottom:8px">🔍 تعبئة تلقائية من الإنترنت</div>
-    <div class="grid2">
-      <button class="btn btn-primary" data-scanbc>📷 مسح الباركود</button>
-      <button class="btn btn-ghost" data-offname>بحث بالاسم</button>
+    <button class="btn btn-primary btn-block" data-scanbc>📷 مسح الباركود بالكاميرا</button>
+    <div class="qty-row" style="margin:8px 0">
+      <input id="off_q" type="text" placeholder="ابحث باسم المنتج (عربي أو إنجليزي)…">
+      <button class="btn btn-ghost" data-offname style="white-space:nowrap">بحث</button>
     </div>
-    <div class="qty-row" style="margin:8px 0 0">
+    <div class="qty-row" style="margin:0">
       <input id="bc_num" inputmode="numeric" placeholder="أو رقم الباركود يدويًا">
       <button class="btn btn-ghost" data-offbc style="white-space:nowrap">بحث</button>
     </div>
@@ -1555,7 +1556,9 @@ function bindSheet() {
   const obB = sh.querySelector("[data-offbc]");
   if (obB) obB.onclick = () => lookupBarcode($("#bc_num").value);
   const onB = sh.querySelector("[data-offname]");
-  if (onB) onB.onclick = () => lookupName($("#nf_name").value);
+  if (onB) onB.onclick = () => lookupName($("#off_q").value || $("#nf_name").value);
+  const oqI = sh.querySelector("#off_q");
+  if (oqI) oqI.onkeydown = e => { if (e.key === "Enter") lookupName(oqI.value); };
   sh.querySelectorAll("[data-savefood]").forEach(b => b.onclick = () => {
     const name = $("#nf_name").value.trim();
     const base = parseFloat($("#nf_base").value);
